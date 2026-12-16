@@ -107,7 +107,7 @@ def batch_rho(moduli):
         X, _ = pack_state(ms, [xv[i] for i in lanes])
         repack = False
         while left > 0:
-            step = 128 if left > 128 else left
+            step = 256 if left > 256 else left
             YS = Y
             if phase == 0:
                 i = 0
@@ -187,9 +187,13 @@ def primorial_big():
         for i in range(2, 157):
             if sieve[i]:
                 sieve[i * i::i] = b"\x00" * len(sieve[i * i::i])
-        primes = [i for i in range(3, bound + 1, 2) if sieve[i]]
-        chunks = [prod(primes[i:i + 256])
-                  for i in range(0, len(primes), 256)]
+        primes = []
+        i = sieve.find(1, 3)
+        while i != -1:
+            primes.append(i)
+            i = sieve.find(1, i + 1)
+        chunks = [prod(primes[i:i + 64])
+                  for i in range(0, len(primes), 64)]
         while len(chunks) > 1:
             chunks = [chunks[i] * chunks[i + 1] if i + 1 < len(chunks)
                       else chunks[i] for i in range(0, len(chunks), 2)]
