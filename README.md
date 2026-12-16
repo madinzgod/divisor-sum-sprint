@@ -7,8 +7,10 @@
 Fastest-Python divisor sums for up to 128 integers below 2^62: a primorial
 gcd strips small factors in one C-level call, deterministic Miller-Rabin
 (seven bases, exact below 2^64) settles primes, perfect squares split by
-integer square root, and Pollard-Brent rho with batched gcd factors the
-hard semiprimes. Sigma is built from prime exponents, exact at any size.
+integer square root, and the hard composites left over are factored
+together: Pollard-Brent lanes CRT-packed into one big integer, so a single
+C-level mulmod advances every lane at once, repacking smaller as lanes
+split. Sigma is built from prime exponents, exact at any size.
 
 ## Run it
 
