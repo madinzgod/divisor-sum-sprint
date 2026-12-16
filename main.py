@@ -13,7 +13,9 @@ def is_prime(n):
     d = n - 1
     s = (d & -d).bit_length() - 1
     d >>= s
-    for a in BASES:
+    # Bases 2, 7, 61 decide every n < 2**32; the seven Sinclair bases
+    # decide every n < 2**64.
+    for a in (2, 7, 61) if n < 4294967296 else BASES:
         a %= n
         if a == 0:
             continue
@@ -176,13 +178,13 @@ _PRIMORIAL_BIG = None
 
 
 def primorial_big():
-    """Product of all primes up to 16384, built once per run."""
+    """Product of all primes up to 24576, built once per run."""
     global _PRIMORIAL_BIG
     if _PRIMORIAL_BIG is None:
-        bound = 16384
+        bound = 24576
         sieve = bytearray(b"\x01") * (bound + 1)
         sieve[0:2] = b"\x00\x00"
-        for i in range(2, 129):
+        for i in range(2, 157):
             if sieve[i]:
                 sieve[i * i::i] = b"\x00" * len(sieve[i * i::i])
         primes = [i for i in range(3, bound + 1, 2) if sieve[i]]
@@ -200,7 +202,7 @@ def batch_trial(mods):
 
     Bernstein batch smoothness: the big primorial is reduced modulo
     the product tree of the moduli, so every modulus gets its gcd
-    against all primes up to 16384 for a handful of C-level big-int
+    against all primes up to 24576 for a handful of C-level big-int
     divisions instead of thousands of Python trial divisions.
     """
     levels = [mods]
@@ -245,7 +247,22 @@ def solve(nums):
             elif is_prime(n):
                 out[n] = out.get(n, 0) + mult
             else:
-                hard.append((idx, n, mult, False))
+                # Fermat probe: a product of two close primes splits
+                # in a few integer square roots instead of a rho walk.
+                split = 0
+                a = r
+                for _ in range(8):
+                    a += 1
+                    b2 = a * a - n
+                    b = isqrt(b2)
+                    if b * b == b2 and a > b:
+                        split = a - b
+                        break
+                if split > 1:
+                    queue.append((idx, split, mult))
+                    queue.append((idx, n // split, mult))
+                else:
+                    hard.append((idx, n, mult, False))
         queue = []
         # Square roots re-enter the queue; true hard nodes batch-split.
         nodes = []
